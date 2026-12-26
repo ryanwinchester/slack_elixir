@@ -80,9 +80,22 @@ defmodule Slack.MessageServer do
 
       {{:value, message}, rest} ->
         Logger.debug("[Slack.MessageServer] Sending next message: #{inspect(message)}")
-        send_message(state.bot.token, state.channel, message)
+        deliver(state.bot.token, state.channel, message)
         %{state | queue: rest, timer_ref: schedule_next()}
     end
+  end
+
+  # A message that can't be sent is dropped, so it doesn't take the queue down
+  # with it: a crash would lose every message queued behind it for the channel,
+  # and repeated crashes would take down `Slack.DynamicSupervisor`.
+  defp deliver(token, channel, message) do
+    send_message(token, channel, message)
+  rescue
+    exception ->
+      Logger.error(
+        "[Slack.MessageServer] [#{channel}] dropping message #{inspect(message)}: " <>
+          Exception.format_banner(:error, exception)
+      )
   end
 
   # Users can send a message either as string, or as a keyword/map of args.

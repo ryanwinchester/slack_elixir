@@ -38,13 +38,17 @@ defmodule Slack.API do
 
   @doc """
   POST to Slack API.
+
+  The `args` are sent as a form. A list or map value, such as the `blocks` or
+  `attachments` of `chat.postMessage`, is sent as a JSON string, which is how
+  Slack takes structured values in a form.
   """
   @spec post(String.t(), String.t(), map() | keyword()) :: {:ok, map()} | {:error, term()}
   def post(endpoint, token, args \\ %{}) do
     result =
       Req.post(client(token),
         url: endpoint,
-        form: args
+        form: encode_form(args)
       )
 
     case result do
@@ -96,5 +100,13 @@ defmodule Slack.API do
         acc
       end
     )
+  end
+
+  # A form can't carry a list or a map, so those are sent as JSON strings.
+  defp encode_form(args) do
+    Enum.map(args, fn
+      {key, value} when is_list(value) or is_map(value) -> {key, Jason.encode!(value)}
+      pair -> pair
+    end)
   end
 end
