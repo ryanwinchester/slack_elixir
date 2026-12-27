@@ -39,9 +39,10 @@ defmodule Slack.API do
   @doc """
   POST to Slack API.
 
-  The `args` are sent as a form. A list or map value, such as the `blocks` or
-  `attachments` of `chat.postMessage`, is sent as a JSON string, which is how
-  Slack takes structured values in a form.
+  The `args` are sent as a form. A map value, or a list of maps, such as the
+  `blocks` or `attachments` of `chat.postMessage`, is sent as a JSON string,
+  which is how Slack takes structured values in a form. Any other value, such as
+  the comma-separated string of `conversations.invite`, is sent as it is.
   """
   @spec post(String.t(), String.t(), map() | keyword()) :: {:ok, map()} | {:error, term()}
   def post(endpoint, token, args \\ %{}) do
@@ -102,11 +103,22 @@ defmodule Slack.API do
     )
   end
 
-  # A form can't carry a list or a map, so those are sent as JSON strings.
+  # A form can't carry a map or a list of maps, so those are sent as JSON
+  # strings. Structs are left alone, so that one that implements `String.Chars`
+  # (such as `Date`) is still sent as it was before.
   defp encode_form(args) do
-    Enum.map(args, fn
-      {key, value} when is_list(value) or is_map(value) -> {key, Jason.encode!(value)}
-      pair -> pair
-    end)
+    Enum.map(args, fn {key, value} -> {key, encode_value(value)} end)
   end
+
+  defp encode_value(value) when is_non_struct_map(value), do: Jason.encode!(value)
+
+  defp encode_value(value) when is_list(value) do
+    if Enum.all?(value, fn item -> is_non_struct_map(item) end) do
+      Jason.encode!(value)
+    else
+      value
+    end
+  end
+
+  defp encode_value(value), do: value
 end

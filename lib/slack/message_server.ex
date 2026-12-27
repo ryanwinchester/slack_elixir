@@ -94,7 +94,7 @@ defmodule Slack.MessageServer do
     exception ->
       Logger.error(
         "[Slack.MessageServer] [#{channel}] dropping message #{inspect(message)}: " <>
-          Exception.format_banner(:error, exception)
+          Exception.format(:error, exception, __STACKTRACE__)
       )
   end
 

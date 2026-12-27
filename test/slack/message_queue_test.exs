@@ -61,5 +61,7 @@ defmodule Slack.MessageQueueTest do
     assert Process.alive?(server)
     assert log =~ "dropping message \"boom\""
     assert log =~ "boom"
+    # The stacktrace is kept, so a bug in the code that sends is easy to find.
+    assert log =~ "message_queue_test.exs"
   end
 end
