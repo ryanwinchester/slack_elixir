@@ -103,6 +103,9 @@ defmodule Slack.API do
     )
   end
 
+  # `is_non_struct_map/1` needs Elixir 1.17, and the project supports `~> 1.15`.
+  defguardp is_plain_map(term) when is_map(term) and not is_struct(term)
+
   # A form can't carry a map or a list of maps, so those are sent as JSON
   # strings. Structs are left alone, so that one that implements `String.Chars`
   # (such as `Date`) is still sent as it was before.
@@ -110,10 +113,10 @@ defmodule Slack.API do
     Enum.map(args, fn {key, value} -> {key, encode_value(value)} end)
   end
 
-  defp encode_value(value) when is_non_struct_map(value), do: Jason.encode!(value)
+  defp encode_value(value) when is_plain_map(value), do: Jason.encode!(value)
 
   defp encode_value(value) when is_list(value) do
-    if Enum.all?(value, fn item -> is_non_struct_map(item) end) do
+    if Enum.all?(value, fn item -> is_plain_map(item) end) do
       Jason.encode!(value)
     else
       value
